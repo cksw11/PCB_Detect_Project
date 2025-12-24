@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>템플릿 매칭 디버그 뷰어</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .info-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .info-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .info-value {
+            font-size: 1.5em;
+            color: #4CAF50;
+            text-align: center;
+        }
+        .camera-box {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        .camera-title {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .camera-stream {
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+            min-height: 480px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .camera-stream img {
+            width: 100%;
+            border-radius: 10px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            opacity: 0.7;
+        }
+        .components-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.3);
+        }
+        #components-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        #components-table th {
+            background: rgba(255,255,255,0.2);
+            padding: 12px;
+            font-weight: bold;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+        }
+        #components-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        #components-table tbody tr:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        .save-btn {
+            display: block;
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto 0;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+            transition: all 0.3s ease;
+        }
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.6);
+        }
+        .save-btn:active {
+            transform: translateY(0);
+        }
+        .save-btn:disabled {
+            background: rgba(150, 150, 150, 0.5);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        .notification.success {
+            background: #4CAF50;
+            color: #fff;
+        }
+        .notification.error {
+            background: #f44336;
+            color: #fff;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        /* OCR 결과 패널 스타일 */
+        .ocr-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .ocr-title {
+            font-size: 1.5em;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .ocr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .ocr-item {
+            background: rgba(255,255,255,0.05);
+            padding: 12px;
+            border-radius: 10px;
+        }
+        .ocr-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        .ocr-value {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        .ocr-value.success {
+            color: #4CAF50;
+        }
+        .ocr-value.error {
+            color: #f44336;
+        }
+        .ocr-value.warning {
+            color: #ff9800;
+        }
+        .detected-text-box {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 템플릿 매칭 디버그 뷰어</h1>
+
+        <div class="info-panel">
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">기준점 위치</div>
+                    <div class="info-value" id="reference-point">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">ROI 상태</div>
+                    <div class="info-value" id="confidence">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">검출 개수</div>
+                    <div class="info-value" id="template-size">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">프레임 크기</div>
+                    <div class="info-value" id="frame-size">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="camera-box">
+            <div class="camera-title">📷 좌측 카메라 (실시간 스트리밍 + ROI 기반 YOLO)</div>
+            <div class="camera-stream">
+                <img id="camera-stream" alt="템플릿 매칭 결과" style="display:none;">
+                <div id="loading-text">프레임 대기 중...</div>
+            </div>
+        </div>
+
+        <div class="components-panel" style="display:none;" id="components-panel">
+            <h2 style="text-align: center; margin-bottom: 20px;">🔍 검출된 컴포넌트 상세 정보</h2>
+            <div class="table-container">
+                <table id="components-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>부품 타입</th>
+                            <th>절대 좌표 (X, Y)</th>
+                            <th>상대 좌표 (기준점 0,0)</th>
+                            <th>바운딩 박스 (X1, Y1, X2, Y2)</th>
+                            <th>신뢰도</th>
+                        </tr>
+                    </thead>
+                    <tbody id="components-tbody">
+                        <tr><td colspan="6" style="text-align: center;">검출된 컴포넌트 없음</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px;">
+                <button class="save-btn" id="save-bc-btn" onclick="saveReferenceComponents('BC')" disabled style="margin: 0;">
+                    💾 기준 배치 저장 (BC)
+                </button>
+                <button class="save-btn" id="save-ft-btn" onclick="saveReferenceComponents('FT')" disabled style="margin: 0; background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);">
+                    💾 기준 배치 저장 (FT)
+                </button>
+                <button class="save-btn" id="save-rs-btn" onclick="saveReferenceComponents('RS')" disabled style="margin: 0; background: linear-gradient(135deg, #FF5722 0%, #E64A19 100%);">
+                    💾 기준 배치 저장 (RS)
+                </button>
+            </div>
+        </div>
+
+        <!-- 시리얼 넘버 OCR 결과 패널 -->
+        <div class="ocr-panel" id="ocr-panel">
+            <div class="ocr-title">🔤 시리얼 넘버 OCR 검출 결과 (우측 카메라)</div>
+
+            <div class="ocr-grid">
+                <div class="ocr-item">
+                    <div class="ocr-label">상태</div>
+                    <div class="ocr-value" id="ocr-status">대기 중...</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">시리얼 넘버</div>
+                    <div class="ocr-value" id="ocr-serial">-</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">제품 코드</div>
+                    <div class="ocr-value" id="ocr-product-code">-</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">OCR 신뢰도</div>
+                    <div class="ocr-value" id="ocr-confidence">-</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">처리 시간</div>
+                    <div class="ocr-value" id="ocr-time">-</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <div class="ocr-label" style="text-align: center; font-size: 1.1em;">검출된 원본 텍스트</div>
+                <div class="detected-text-box" id="ocr-detected-text">텍스트 없음</div>
+            </div>
+
+            <!-- OCR 처리 이미지 표시 -->
+            <div style="margin-top: 20px;">
+                <div class="ocr-label" style="text-align: center; font-size: 1.1em;">📷 OCR 전처리 완료 이미지 (회전 + 업스케일 + CLAHE + 선명화 + 텍스트 굵게)</div>
+                <div style="text-align: center; margin-top: 10px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 10px;">
+                    <img id="ocr-image" src="" alt="OCR 이미지 없음" style="max-width: 100%; height: auto; border-radius: 8px; display: none;">
+                    <div id="ocr-image-placeholder" style="color: #999; padding: 40px;">이미지 대기 중...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 부품 검증 결과 패널 -->
+        <div class="ocr-panel" id="verification-panel" style="display: none;">
+            <div class="ocr-title">✅ 부품 검증 결과 (제품별 부품 배치 검증)</div>
+
+            <div class="ocr-grid">
+                <div class="ocr-item">
+                    <div class="ocr-label">최종 판정</div>
+                    <div class="ocr-value" id="verification-decision" style="font-size: 1.5em;">대기 중...</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">제품 코드</div>
+                    <div class="ocr-value" id="verification-product-code">-</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">시리얼 넘버</div>
+                    <div class="ocr-value" id="verification-serial">-</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">GPIO 핀</div>
+                    <div class="ocr-value" id="verification-gpio">-</div>
+                </div>
+                <div class="ocr-item">
+                    <div class="ocr-label">템플릿 매칭</div>
+                    <div class="ocr-value" id="verification-template">-</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <div class="ocr-label" style="text-align: center; font-size: 1.2em; margin-bottom: 15px;">📊 검증 요약</div>
+                <div class="ocr-grid">
+                    <div class="ocr-item" style="background: rgba(76, 175, 80, 0.2);">
+                        <div class="ocr-label">정상 부품</div>
+                        <div class="ocr-value success" id="verification-correct">0</div>
+                    </div>
+                    <div class="ocr-item" style="background: rgba(255, 152, 0, 0.2);">
+                        <div class="ocr-label">위치 오류</div>
+                        <div class="ocr-value warning" id="verification-misplaced">0</div>
+                    </div>
+                    <div class="ocr-item" style="background: rgba(244, 67, 54, 0.2);">
+                        <div class="ocr-label">부품 누락</div>
+                        <div class="ocr-value error" id="verification-missing">0</div>
+                    </div>
+                    <div class="ocr-item" style="background: rgba(156, 39, 176, 0.2);">
+                        <div class="ocr-label">추가 부품</div>
+                        <div class="ocr-value" id="verification-extra">0</div>
+                    </div>
+                    <div class="ocr-item">
+                        <div class="ocr-label">기준 부품 수</div>
+                        <div class="ocr-value" id="verification-total-ref">0</div>
+                    </div>
+                    <div class="ocr-item">
+                        <div class="ocr-label">검출 부품 수</div>
+                        <div class="ocr-value" id="verification-total-detected">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;" id="verification-details-container">
+                <div class="ocr-label" style="text-align: center; font-size: 1.1em; margin-bottom: 10px;">🔍 상세 정보</div>
+
+                <!-- 누락 부품 목록 -->
+                <div id="missing-details" style="display: none; margin-top: 15px;">
+                    <div style="background: rgba(244, 67, 54, 0.1); padding: 15px; border-radius: 10px; border-left: 4px solid #f44336;">
+                        <div style="font-weight: bold; margin-bottom: 10px; color: #f44336;">❌ 누락 부품</div>
+                        <div id="missing-list" style="font-family: 'Courier New', monospace; font-size: 0.95em;"></div>
+                    </div>
+                </div>
+
+                <!-- 위치 오류 부품 목록 -->
+                <div id="misplaced-details" style="display: none; margin-top: 15px;">
+                    <div style="background: rgba(255, 152, 0, 0.1); padding: 15px; border-radius: 10px; border-left: 4px solid #ff9800;">
+                        <div style="font-weight: bold; margin-bottom: 10px; color: #ff9800;">⚠️ 위치 오류 부품</div>
+                        <div id="misplaced-list" style="font-family: 'Courier New', monospace; font-size: 0.95em;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            ✨ 템플릿 매칭 디버그 시스템 v2.0 | Flask Server | WebSocket Real-time
+        </div>
+    </div>
+
+    <!-- 알림 메시지 -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // WebSocket 연결
+        const socket = io();
+
+        // WebSocket 연결 이벤트
+        socket.on('connect', () => {
+            console.log('✅ WebSocket 연결 성공');
+        });
+
+        socket.on('disconnect', () => {
+            console.log('❌ WebSocket 연결 종료');
+        });
+
+        socket.on('connect_error', (error) => {
+            console.error('❌ WebSocket 연결 오류:', error);
+        });
+
+        // DOM 요소
+        const imgElement = document.getElementById('camera-stream');
+        const loadingText = document.getElementById('loading-text');
+        const refPointElement = document.getElementById('reference-point');
+        const confidenceElement = document.getElementById('confidence');
+        const templateSizeElement = document.getElementById('template-size');
+        const frameSizeElement = document.getElementById('frame-size');
+        const saveBcBtn = document.getElementById('save-bc-btn');
+        const saveFtBtn = document.getElementById('save-ft-btn');
+        const saveRsBtn = document.getElementById('save-rs-btn');
+        const notification = document.getElementById('notification');
+
+        // 현재 검출된 컴포넌트 데이터를 저장하는 전역 변수
+        let currentComponentsData = [];
+
+        // 프레임 업데이트 수신 (모든 정보 포함)
+        socket.on('frame_update', (data) => {
+            console.log('📥 프레임 업데이트 수신:', data.camera_id, data);
+
+            if (data.camera_id === 'left') {
+                // 이미지 업데이트
+                if (data.image) {
+                    imgElement.src = 'data:image/jpeg;base64,' + data.image;
+                    imgElement.style.display = 'block';
+                    loadingText.style.display = 'none';
+                }
+
+                // ROI 상태 업데이트
+                if (data.roi_status) {
+                    if (data.roi_status === 'in_roi') {
+                        confidenceElement.textContent = '✅ ROI 안';
+                        confidenceElement.style.color = '#4CAF50';
+                    } else if (data.roi_status === 'out_of_roi') {
+                        confidenceElement.textContent = '⚠️ ROI 밖';
+                        confidenceElement.style.color = '#FFC107';
+                    } else {
+                        confidenceElement.textContent = data.roi_status;
+                        confidenceElement.style.color = '#FFF';
+                    }
+                }
+
+                // 검출 개수 업데이트
+                if (data.boxes_count !== undefined) {
+                    templateSizeElement.textContent = `${data.boxes_count}개`;
+                    templateSizeElement.style.color = data.boxes_count > 0 ? '#4CAF50' : '#FFF';
+                }
+
+                // 프레임 크기 업데이트
+                if (data.frame_shape) {
+                    const [height, width, channels] = data.frame_shape;
+                    frameSizeElement.textContent = `${width}x${height}`;
+                }
+
+                // 컴포넌트 상세 정보 업데이트
+                const componentsData = data.boxes_data || [];
+                currentComponentsData = componentsData;  // 전역 변수에 저장
+                updateComponentsTable(componentsData);
+
+                // 저장 버튼 활성화/비활성화 (모든 제품 코드 버튼)
+                if (componentsData.length > 0) {
+                    saveBcBtn.disabled = false;
+                    saveFtBtn.disabled = false;
+                    saveRsBtn.disabled = false;
+                } else {
+                    saveBcBtn.disabled = true;
+                    saveFtBtn.disabled = true;
+                    saveRsBtn.disabled = true;
+                }
+            } else if (data.camera_id === 'right') {
+                // 우측 카메라 (OCR) 데이터 처리
+                const ocrStatus = document.getElementById('ocr-status');
+                const ocrSerial = document.getElementById('ocr-serial');
+                const ocrProductCode = document.getElementById('ocr-product-code');
+                const ocrConfidence = document.getElementById('ocr-confidence');
+                const ocrTime = document.getElementById('ocr-time');
+                const ocrDetectedText = document.getElementById('ocr-detected-text');
+
+                // 상태 업데이트
+                if (data.serial_number) {
+                    ocrStatus.textContent = '✅ 검출 성공';
+                    ocrStatus.className = 'ocr-value success';
+                } else if (data.error) {
+                    ocrStatus.textContent = '❌ 검출 실패';
+                    ocrStatus.className = 'ocr-value error';
+                } else {
+                    ocrStatus.textContent = '⚠️ 처리 중...';
+                    ocrStatus.className = 'ocr-value warning';
+                }
+
+                // 시리얼 넘버
+                ocrSerial.textContent = data.serial_number || '-';
+                ocrSerial.className = data.serial_number ? 'ocr-value success' : 'ocr-value';
+
+                // 제품 코드
+                ocrProductCode.textContent = data.product_code || '-';
+                ocrProductCode.className = data.product_code ? 'ocr-value success' : 'ocr-value';
+
+                // OCR 신뢰도
+                if (data.ocr_confidence !== undefined && data.ocr_confidence !== null) {
+                    const confidencePercent = (data.ocr_confidence * 100).toFixed(1) + '%';
+                    ocrConfidence.textContent = confidencePercent;
+                    ocrConfidence.className = data.ocr_confidence > 0.8 ? 'ocr-value success' : 'ocr-value warning';
+                } else {
+                    ocrConfidence.textContent = '-';
+                    ocrConfidence.className = 'ocr-value';
+                }
+
+                // 처리 시간
+                if (data.timestamp) {
+                    const time = new Date(data.timestamp).toLocaleTimeString('ko-KR');
+                    ocrTime.textContent = time;
+                }
+
+                // 검출된 원본 텍스트
+                if (data.detected_text) {
+                    ocrDetectedText.textContent = data.detected_text;
+                } else {
+                    ocrDetectedText.textContent = '텍스트 없음';
+                }
+            }
+        });
+
+        // 컴포넌트 테이블 업데이트 함수
+        function updateComponentsTable(components) {
+            const tbody = document.getElementById('components-tbody');
+            const panel = document.getElementById('components-panel');
+
+            if (!components || components.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">검출된 컴포넌트 없음</td></tr>';
+                panel.style.display = 'none';
+                return;
+            }
+
+            panel.style.display = 'block';
+            tbody.innerHTML = '';
+
+            components.forEach((comp, index) => {
+                const row = tbody.insertRow();
+
+                // 상대 좌표 표시 (기준점 기준)
+                let relativeCoordsHtml = '-';
+                if (comp.relative_center) {
+                    const relX = Math.round(comp.relative_center[0]);
+                    const relY = Math.round(comp.relative_center[1]);
+                    relativeCoordsHtml = `<span style="color: #4CAF50;">(${relX}, ${relY})</span>`;
+                }
+
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td><strong>${comp.class_name || 'Unknown'}</strong></td>
+                    <td>(${Math.round(comp.center[0])}, ${Math.round(comp.center[1])})</td>
+                    <td>${relativeCoordsHtml}</td>
+                    <td>(${Math.round(comp.bbox[0])}, ${Math.round(comp.bbox[1])}, ${Math.round(comp.bbox[2])}, ${Math.round(comp.bbox[3])})</td>
+                    <td>${(comp.confidence * 100).toFixed(1)}%</td>
+                `;
+            });
+        }
+
+        // OCR 결과 업데이트 함수
+        function updateOCRPanel(ocrData) {
+            const statusEl = document.getElementById('ocr-status');
+            const serialEl = document.getElementById('ocr-serial');
+            const productCodeEl = document.getElementById('ocr-product-code');
+            const confidenceEl = document.getElementById('ocr-confidence');
+            const timeEl = document.getElementById('ocr-time');
+            const detectedTextEl = document.getElementById('ocr-detected-text');
+
+            if (!ocrData || Object.keys(ocrData).length === 0) {
+                statusEl.textContent = '대기 중...';
+                statusEl.className = 'ocr-value';
+                serialEl.textContent = '-';
+                productCodeEl.textContent = '-';
+                confidenceEl.textContent = '-';
+                timeEl.textContent = '-';
+                detectedTextEl.textContent = '텍스트 없음';
+                return;
+            }
+
+            // 상태 업데이트
+            if (ocrData.status === 'ok') {
+                statusEl.textContent = '✅ 검출 성공';
+                statusEl.className = 'ocr-value success';
+
+                // 시리얼 넘버
+                serialEl.textContent = ocrData.serial_number || '-';
+                serialEl.className = 'ocr-value success';
+
+                // 제품 코드
+                productCodeEl.textContent = ocrData.product_code || '-';
+                productCodeEl.className = 'ocr-value success';
+            } else {
+                statusEl.textContent = '❌ 검출 실패';
+                statusEl.className = 'ocr-value error';
+
+                serialEl.textContent = '미검출';
+                serialEl.className = 'ocr-value error';
+
+                productCodeEl.textContent = '미검출';
+                productCodeEl.className = 'ocr-value error';
+            }
+
+            // 신뢰도
+            if (ocrData.confidence !== undefined && ocrData.confidence > 0) {
+                const conf = (ocrData.confidence * 100).toFixed(1);
+                confidenceEl.textContent = `${conf}%`;
+
+                // 신뢰도에 따라 색상 변경
+                if (ocrData.confidence >= 0.7) {
+                    confidenceEl.className = 'ocr-value success';
+                } else if (ocrData.confidence >= 0.4) {
+                    confidenceEl.className = 'ocr-value warning';
+                } else {
+                    confidenceEl.className = 'ocr-value error';
+                }
+            } else {
+                confidenceEl.textContent = '-';
+                confidenceEl.className = 'ocr-value';
+            }
+
+            // 처리 시간
+            if (ocrData.inference_time_ms !== undefined) {
+                timeEl.textContent = `${ocrData.inference_time_ms.toFixed(1)} ms`;
+                timeEl.className = 'ocr-value';
+            } else {
+                timeEl.textContent = '-';
+            }
+
+            // 검출된 텍스트
+            if (ocrData.detected_text) {
+                detectedTextEl.textContent = ocrData.detected_text;
+                if (ocrData.status === 'ok') {
+                    detectedTextEl.style.color = '#4CAF50';
+                } else {
+                    detectedTextEl.style.color = '#ff9800';
+                }
+            } else {
+                detectedTextEl.textContent = '텍스트 없음';
+                detectedTextEl.style.color = '#999';
+            }
+
+            // OCR 이미지 업데이트
+            const ocrImageEl = document.getElementById('ocr-image');
+            const ocrImagePlaceholderEl = document.getElementById('ocr-image-placeholder');
+            if (ocrData.image) {
+                ocrImageEl.src = 'data:image/jpeg;base64,' + ocrData.image;
+                ocrImageEl.style.display = 'block';
+                ocrImagePlaceholderEl.style.display = 'none';
+            } else {
+                ocrImageEl.style.display = 'none';
+                ocrImagePlaceholderEl.style.display = 'block';
+            }
+        }
+
+        // 검증 결과 업데이트 함수
+        function updateVerificationPanel(verificationData) {
+            const panelEl = document.getElementById('verification-panel');
+
+            if (!verificationData || Object.keys(verificationData).length === 0) {
+                panelEl.style.display = 'none';
+                return;
+            }
+
+            // 패널 표시
+            panelEl.style.display = 'block';
+
+            // 최종 판정
+            const decisionEl = document.getElementById('verification-decision');
+            const decisionText = verificationData.decision_text || verificationData.decision || '-';
+            decisionEl.textContent = decisionText;
+
+            // 판정에 따른 색상 설정
+            if (verificationData.decision === 'normal') {
+                decisionEl.className = 'ocr-value success';
+                decisionEl.textContent = '🟢 ' + decisionText;
+            } else if (verificationData.decision === 'missing') {
+                decisionEl.className = 'ocr-value warning';
+                decisionEl.textContent = '🟡 ' + decisionText;
+            } else if (verificationData.decision === 'position_error') {
+                decisionEl.className = 'ocr-value warning';
+                decisionEl.textContent = '🟡 ' + decisionText;
+            } else if (verificationData.decision === 'discard') {
+                decisionEl.className = 'ocr-value error';
+                decisionEl.textContent = '🔴 ' + decisionText;
+            } else {
+                decisionEl.className = 'ocr-value';
+            }
+
+            // 제품 정보
+            document.getElementById('verification-product-code').textContent = verificationData.product_code || '-';
+            document.getElementById('verification-serial').textContent = verificationData.serial_number || '-';
+            document.getElementById('verification-gpio').textContent = verificationData.gpio_pin ? `GPIO ${verificationData.gpio_pin}` : '-';
+
+            // 템플릿 매칭 상태
+            const templateEl = document.getElementById('verification-template');
+            if (verificationData.template_match_success) {
+                templateEl.textContent = '✅ 성공';
+                templateEl.className = 'ocr-value success';
+            } else {
+                templateEl.textContent = '❌ 실패';
+                templateEl.className = 'ocr-value error';
+            }
+
+            // 검증 요약
+            if (verificationData.summary) {
+                document.getElementById('verification-correct').textContent = verificationData.summary.correct_count || 0;
+                document.getElementById('verification-misplaced').textContent = verificationData.summary.position_error_count || 0;
+                document.getElementById('verification-missing').textContent = verificationData.summary.missing_count || 0;
+                document.getElementById('verification-extra').textContent = verificationData.summary.extra_count || 0;
+                document.getElementById('verification-total-ref').textContent = verificationData.summary.total_reference || 0;
+                document.getElementById('verification-total-detected').textContent = verificationData.summary.total_detected || 0;
+            }
+
+            // 상세 정보 - 누락 부품
+            const missingDetailsEl = document.getElementById('missing-details');
+            const missingListEl = document.getElementById('missing-list');
+            if (verificationData.details && verificationData.details.missing && verificationData.details.missing.length > 0) {
+                missingDetailsEl.style.display = 'block';
+                const missingHtml = verificationData.details.missing.map((item, index) => {
+                    return `${index + 1}. ${item.class} - 기준 위치: (${Math.round(item.center[0])}, ${Math.round(item.center[1])})`;
+                }).join('<br>');
+                missingListEl.innerHTML = missingHtml;
+            } else {
+                missingDetailsEl.style.display = 'none';
+            }
+
+            // 상세 정보 - 위치 오류 부품
+            const misplacedDetailsEl = document.getElementById('misplaced-details');
+            const misplacedListEl = document.getElementById('misplaced-list');
+            if (verificationData.details && verificationData.details.misplaced && verificationData.details.misplaced.length > 0) {
+                misplacedDetailsEl.style.display = 'block';
+                const misplacedHtml = verificationData.details.misplaced.map((item, index) => {
+                    const offset = item.offset ? Math.round(item.offset) : '-';
+                    return `${index + 1}. ${item.class} - 기준: (${Math.round(item.expected[0])}, ${Math.round(item.expected[1])}) → 실제: (${Math.round(item.actual[0])}, ${Math.round(item.actual[1])}) (오차: ${offset}px)`;
+                }).join('<br>');
+                misplacedListEl.innerHTML = misplacedHtml;
+            } else {
+                misplacedDetailsEl.style.display = 'none';
+            }
+        }
+
+        // OCR 및 검증 결과 주기적으로 가져오기 (500ms마다)
+        setInterval(() => {
+            fetch('/api/latest_results')
+                .then(response => response.json())
+                .then(data => {
+                    // OCR 결과 업데이트
+                    if (data.serial_ocr) {
+                        updateOCRPanel(data.serial_ocr);
+                    }
+                    // 검증 결과 업데이트
+                    if (data.verification) {
+                        updateVerificationPanel(data.verification);
+
+                        // OCR 전처리 이미지 업데이트 ⭐
+                        const ocrImageEl = document.getElementById('ocr-image');
+                        const ocrImagePlaceholderEl = document.getElementById('ocr-image-placeholder');
+                        if (data.verification.ocr_preprocessed_image) {
+                            ocrImageEl.src = 'data:image/jpeg;base64,' + data.verification.ocr_preprocessed_image;
+                            ocrImageEl.style.display = 'block';
+                            ocrImagePlaceholderEl.style.display = 'none';
+                        } else {
+                            ocrImageEl.style.display = 'none';
+                            ocrImagePlaceholderEl.style.display = 'block';
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('결과 가져오기 실패:', error);
+                });
+        }, 500);
+
+        // ROI 상태 수신
+        socket.on('roi_status', (data) => {
+            console.log('📥 ROI 상태 수신:', data);
+
+            if (data.camera_id === 'left') {
+                // 기준점 위치 업데이트
+                if (data.reference_point) {
+                    const [x, y] = data.reference_point;
+                    refPointElement.textContent = `(${x}, ${y})`;
+
+                    if (data.status === 'in_roi') {
+                        refPointElement.style.color = '#4CAF50';  // 초록 - ROI 안
+                    } else {
+                        refPointElement.style.color = '#FFC107';  // 노랑 - ROI 밖
+                    }
+                }
+            }
+        });
+
+        // YOLO 검출 결과 수신 (ROI 안에 있을 때만)
+        socket.on('yolo_result', (data) => {
+            console.log('📥 YOLO 결과 수신:', data);
+
+            if (data.camera_id === 'left') {
+                // YOLO 박싱 이미지 업데이트
+                if (data.image) {
+                    imgElement.src = 'data:image/jpeg;base64,' + data.image;
+                    imgElement.style.display = 'block';
+                    loadingText.style.display = 'none';
+                }
+
+                // 매칭 신뢰도 업데이트 (YOLO 신뢰도)
+                if (data.confidence !== undefined) {
+                    const conf = (data.confidence * 100).toFixed(2);
+                    confidenceElement.textContent = `${conf}%`;
+
+                    // 신뢰도에 따라 색상 변경
+                    if (data.confidence >= 0.9) {
+                        confidenceElement.style.color = '#4CAF50';  // 초록
+                    } else if (data.confidence >= 0.7) {
+                        confidenceElement.style.color = '#FFC107';  // 노랑
+                    } else {
+                        confidenceElement.style.color = '#ff5555';  // 빨강
+                    }
+                }
+
+                // 템플릿 크기 → YOLO 검출 개수로 변경
+                if (data.boxes_count !== undefined) {
+                    templateSizeElement.textContent = `${data.boxes_count}개`;
+                }
+
+                // 프레임 크기 업데이트
+                if (data.image) {
+                    const sizeKB = (data.image.length / 1024).toFixed(1);
+                    frameSizeElement.textContent = `${sizeKB} KB`;
+                }
+            }
+        });
+
+        // ROI 건너뛰기 알림
+        socket.on('roi_skipped', (data) => {
+            console.log('⚠️ YOLO 건너뛰기:', data);
+
+            if (data.camera_id === 'left') {
+                confidenceElement.textContent = 'ROI 밖';
+                confidenceElement.style.color = '#FFC107';
+                templateSizeElement.textContent = '-';
+            }
+        });
+
+        // 알림 메시지 표시 함수
+        function showNotification(message, type = 'success') {
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // 기준 부품 배치 저장 함수
+        async function saveReferenceComponents(productCode) {
+            if (currentComponentsData.length === 0) {
+                showNotification('검출된 컴포넌트가 없습니다.', 'error');
+                return;
+            }
+
+            // 클릭한 버튼 찾기
+            let clickedBtn;
+            let originalText;
+            if (productCode === 'BC') {
+                clickedBtn = saveBcBtn;
+                originalText = '💾 기준 배치 저장 (BC)';
+            } else if (productCode === 'FT') {
+                clickedBtn = saveFtBtn;
+                originalText = '💾 기준 배치 저장 (FT)';
+            } else if (productCode === 'RS') {
+                clickedBtn = saveRsBtn;
+                originalText = '💾 기준 배치 저장 (RS)';
+            }
+
+            // 버튼 비활성화 (중복 클릭 방지)
+            clickedBtn.disabled = true;
+            clickedBtn.textContent = '💾 저장 중...';
+
+            try {
+                const response = await fetch('/save_reference_components', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        product_code: productCode,
+                        components: currentComponentsData,
+                        tolerance_px: 30.0  // 카메라 거리 차이 고려한 허용 오차
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.status === 'ok') {
+                    showNotification(`✅ ${productCode} 제품 기준 배치 저장 완료 (${result.components_saved}개)`, 'success');
+                    console.log(`✅ ${productCode} 기준 부품 배치 저장 성공:`, result);
+                } else {
+                    showNotification(`❌ ${productCode} 저장 실패: ${result.error || '알 수 없는 오류'}`, 'error');
+                    console.error(`❌ ${productCode} 저장 실패:`, result);
+                }
+            } catch (error) {
+                showNotification(`❌ 서버 오류: ${error.message}`, 'error');
+                console.error('❌ 서버 오류:', error);
+            } finally {
+                // 버튼 다시 활성화
+                clickedBtn.disabled = false;
+                clickedBtn.textContent = originalText;
+            }
+        }
+
+        console.log('✅ 실시간 프레임 수신 대기 중...');
+    </script>
+</body>

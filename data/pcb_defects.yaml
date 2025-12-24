@@ -1,0 +1,24 @@
+# PCB Backscan/Frontscan 데이터셋 설정 (YOLO 형식 예시)
+# 실제 클래스 구성은 프로젝트별 커스텀 데이터에 맞게 수정하세요.
+
+path: data/processed/pcb_components
+train: train/images
+val: val/images
+test: test/images  # 선택 사항
+
+names:
+  0: connector_j1
+  1: connector_j2
+  2: capacitor_10uf
+  3: capacitor_100nf
+  4: resistor_100r
+  5: resistor_10k
+  6: ic_main
+  7: regulator_5v
+  8: led_status
+  9: test_pad
+nc: 10
+
+# 참고
+# - Backscan(시리얼/QR)용 데이터셋은 별도로 관리 (`data/raw/serial_number_detection/`).
+# - Frontscan YOLO 모델만 사용하며, 누락/위치 오류 판단은 ComponentVerifier에서 수행합니다.

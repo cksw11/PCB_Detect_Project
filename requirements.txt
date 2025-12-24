@@ -1,0 +1,49 @@
+# PCB Defect Detection Project - Requirements
+# Python 3.10
+
+# Deep Learning Frameworks
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.0.0
+
+# Computer Vision
+opencv-python>=4.8.0
+Pillow>=10.0.0
+
+# Data Processing
+numpy>=1.24.0
+pandas>=2.0.0
+
+# Web Server & API
+flask>=2.3.0
+flask-cors>=4.0.0
+flask-socketio>=5.3.0  # WebSocket 실시간 프레임 스트리밍
+python-socketio>=5.9.0  # SocketIO 백엔드
+eventlet>=0.33.0  # 프로덕션 SocketIO 비동기 모드 (소켓 누수 방지) ⭐
+requests>=2.31.0
+
+# Database
+pymysql>=1.1.0
+sqlalchemy>=2.0.0
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Metrics & Evaluation
+scikit-learn>=1.3.0
+
+# Utilities
+pyyaml>=6.0
+tqdm>=4.65.0
+
+# Hardware Communication (Raspberry Pi)
+pyserial>=3.5  # Arduino 시리얼 통신
+# RPi.GPIO>=0.7.1  # GPIO 제어 (라즈베리파이에서만 설치)
+
+# Optional: Anomaly Detection (Phase 4)
+# anomalib>=0.7.0
+
+# Development Tools
+jupyter>=1.0.0
+ipykernel>=6.25.0

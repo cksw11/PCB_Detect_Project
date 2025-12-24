@@ -1,0 +1,257 @@
+# 🔍 PCB 불량 검사 시스템 (PCB Defect Detection System)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![YOLOv11l](https://img.shields.io/badge/YOLO-v11l-00FFFF.svg)](https://github.com/ultralytics/ultralytics)
+[![Flask](https://img.shields.io/badge/Flask-2.0+-000000.svg)](https://flask.palletsprojects.com/)
+
+> 컨베이어 벨트를 통해 들어오는 PCB의 양면을 실시간으로 검사하여 제품별 부품 배치를 검증하고 불량을 자동 판정하는 AI 딥러닝 시스템
+
+## 📋 목차
+
+- [프로젝트 개요](#-프로젝트-개요)
+- [주요 기능](#-주요-기능)
+- [시스템 구성](#-시스템-구성)
+- [기술 스택](#-기술-스택)
+- [설치 방법](#-설치-방법)
+- [사용법](#-사용법)
+- [프로젝트 구조](#-프로젝트-구조)
+- [성능](#-성능)
+- [문서](#-문서)
+- [라이선스](#-라이선스)
+
+## 🎯 프로젝트 개요
+
+본 프로젝트는 **YOLO v11l 객체 탐지**와 **제품별 부품 배치 검증** 기술을 결합한 AI 딥러닝 시스템으로, PCB(인쇄회로기판) 제조 공정에서 제품별 부품 위치를 실시간으로 검증하고 불량을 자동 판정합니다.
+
+### 검증 시스템
+
+- 🔍 **뒷면 제품 식별**: 시리얼 넘버 OCR + QR 코드 스캔으로 제품 자동 인식
+- 📐 **앞면 부품 검증**: 제품별 부품 배치 기준과 비교하여 위치 오류 및 누락 검출
+- ⚠️ **불량 판정**: 정상/부품누락/위치오류/폐기로 자동 분류
+
+## ✨ 주요 기능
+
+- ✅ **양면 순차 검사**: 2대의 웹캠으로 뒷면(제품 식별) + 앞면(부품 검증) 처리
+- 🔍 **제품 식별 시스템**: 시리얼 넘버 OCR + QR 코드 스캔으로 제품 자동 인식
+- 📐 **부품 위치 검증**: 제품별 부품 배치 기준 데이터와 비교하여 정밀 검증
+- ⚡ **실시간 처리**: 100-150ms 총 처리 속도 (원격 연결)
+- 🌐 **원격 GPU 추론**: Tailscale VPN을 통한 원격 서버 연결
+- 🎛️ **자동 분류**: GPIO 제어를 통한 검증 결과별 자동 분류
+- 📊 **모니터링 대시보드**: C# WinForms 실시간 모니터링 및 통계
+
+## 🏗️ 시스템 구성
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                  컨베이어 벨트 시스템                     │
+│                                                           │
+│  📷 웹캠(좌측)          📷 웹캠(우측)                      │
+│   앞면(부품)            뒷면(시리얼+QR)                   │
+│      ↓                      ↓                            │
+│  [라즈베리파이 1]      [라즈베리파이 2]                   │
+│   + GPIO 제어          (카메라 전용)                      │
+└──────────┬─────────────────┬───────────────────────────┘
+           │                 │
+           │  Tailscale VPN  │
+           │   (100.x.x.x)   │
+           ↓                 ↓
+    ┌──────────────────────────────────────┐
+    │    GPU PC (원격지 - 같은 도시)        │
+    │  ┌────────────────────────────────┐  │
+    │  │   Flask 추론 서버              │  │
+    │  │   • 뒷면: 시리얼 OCR + QR 스캔  │  │
+    │  │   • 제품 DB 조회               │  │
+    │  │   • 앞면: 부품 검출 (YOLO)     │  │
+    │  │   • 부품 위치 검증             │  │
+    │  └────────────────────────────────┘  │
+    │  ┌────────────────────────────────┐  │
+    │  │   MySQL 데이터베이스           │  │
+    │  │   • 제품 정보 (3종)            │  │
+    │  │   • 부품 배치 기준             │  │
+    │  └────────────────────────────────┘  │
+    └──────────────┬───────────────────────┘
+                   │
+                   │ REST API
+                   ↓
+    ┌─────────────────────────────────┐
+    │  C# WinForms 모니터링 앱        │
+    │  • 실시간 대시보드              │
+    │  • 제품별 검증 결과 표시        │
+    │  • 검사 이력 조회               │
+    │  • 통계 및 분석                 │
+    │  • 로컬 웹 서버 (QR 제품 정보)  │
+    └─────────────────────────────────┘
+```
+
+> 💡 **OHT 컨트롤용 라즈베리파이 3**  
+> 라즈베리파이 1·2는 좌/우 웹캠 전송과 GPIO를 담당하고, 별도의 라즈베리파이 3가 OHT(Overhead Hoist Transport) 시스템을 제어하며 동일한 Tailscale VPN 네트워크(100.x.x.x 대역)에 연결됩니다.
+
+## 🛠️ 기술 스택
+
+### AI & Deep Learning
+- **PyTorch** - 딥러닝 프레임워크
+- **YOLO v11l** (Ultralytics) - 객체 탐지 (부품 검출)
+- **EasyOCR** - 시리얼 넘버 텍스트 인식
+- **pyzbar** - QR 코드 디코딩
+- **OpenCV** - 컴퓨터 비전
+
+### Backend & Server
+- **Flask** - 추론 서버 및 REST API
+- **MySQL 8.0** - 데이터베이스
+- **Tailscale VPN** - 원격 네트워크
+
+### Hardware & Embedded
+- **Raspberry Pi 4** (3대) - 좌/우 웹캠 + OHT 컨트롤러
+- **RPi.GPIO** - GPIO 제어
+- **NVIDIA RTX 4080 Super** - GPU 추론
+
+### Frontend & Monitoring
+- **C# WinForms** (.NET 6+) - 모니터링 앱
+- **LiveCharts** - 실시간 차트
+
+## 📦 설치 방법
+
+### 1. GPU PC (추론 서버)
+
+```bash
+# 저장소 클론
+git clone https://github.com/ArianSung/PCB_Detect_Project.git
+cd PCB_Detect_Project
+
+# Conda 가상환경 생성
+conda create -n pcb_defect python=3.10
+conda activate pcb_defect
+
+# 필수 패키지 설치
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+pip install ultralytics opencv-python flask flask-cors pymysql
+
+# Flask 서버 실행
+cd server
+python app.py
+```
+
+### 2. 라즈베리파이 (웹캠 클라이언트)
+
+```bash
+# 저장소 클론
+git clone https://github.com/ArianSung/PCB_Detect_Project.git
+cd PCB_Detect_Project
+
+# 필수 패키지 설치
+pip3 install opencv-python requests RPi.GPIO
+
+# 카메라 클라이언트 실행
+python3 raspberry_pi/camera_client.py left 0 http://100.x.x.x:5000 10
+```
+
+### 3. Windows PC (모니터링 앱)
+
+Visual Studio 2022에서 `csharp_winforms/PCB_Inspection_Monitor.sln` 열기 후 빌드
+
+## 🚀 사용법
+
+### Flask 서버 시작
+
+```bash
+conda activate pcb_defect
+cd server
+python app.py
+```
+
+### 라즈베리파이 클라이언트 실행
+
+```bash
+# 좌측 카메라 (GPIO 제어 포함)
+python3 camera_client.py left 0 http://100.x.x.x:5000 10
+
+# 우측 카메라 (카메라 전용)
+python3 camera_client.py right 0 http://100.x.x.x:5000 10
+```
+
+### 모니터링 앱 실행
+
+Visual Studio에서 빌드 후 실행 또는:
+```bash
+cd csharp_winforms/PCB_Inspection_Monitor/bin/Release/net6.0-windows/
+./PCB_Inspection_Monitor.exe
+```
+
+## 📁 프로젝트 구조
+
+```
+PCB_Detect_Project/
+│
+├── docs/                    # 📚 프로젝트 문서
+│   ├── PCB_Defect_Detection_Project.md
+│   ├── Flask_Server_Setup.md
+│   ├── RaspberryPi_Setup.md
+│   └── ...
+│
+├── server/                  # 🌐 Flask 추론 서버
+│   ├── app.py
+│   └── README.md
+│
+├── raspberry_pi/            # 🍓 라즈베리파이 클라이언트 가이드 및 스크립트
+│   └── GETTING_STARTED.md
+│
+├── yolo/                    # 🎯 YOLO 학습 및 평가 스크립트
+│   ├── train_yolo.py
+│   └── evaluate_yolo.py
+│
+├── csharp_winforms/         # 🖥️ C# 모니터링 앱
+│
+├── database/                # 🗄️ MySQL 스키마
+│
+├── configs/                 # ⚙️ 설정 파일
+│
+└── scripts/                 # 🔧 공통 스크립트
+```
+
+## 📊 성능
+
+### 하드웨어 사양
+- **GPU**: NVIDIA RTX 4080 Super (16GB VRAM)
+- **AI 모델**: YOLOv11l (Large) 부품 검출 + OCR (EasyOCR)
+
+### 처리 성능
+- **뒷면 처리**: 50-80ms (시리얼 OCR + QR 스캔)
+- **앞면 처리**: 40-60ms (부품 검출 + 위치 검증)
+- **총 처리 시간**: 100-150ms (원격 VPN 포함)
+- **목표 달성**: < 300ms ✅
+- **정확도 목표**: mAP@0.5 > 0.85 (부품 검출)
+
+### 네트워크
+- **연결 방식**: Tailscale VPN (원격)
+- **지연시간**: 20-50ms (같은 도시 내)
+- **대역폭**: ~1 MB/s (2대 동시)
+
+## 📖 문서
+
+자세한 문서는 [`docs/`](docs/) 폴더를 참조하세요:
+
+- [📘 전체 프로젝트 가이드](docs/PCB_Defect_Detection_Project.md)
+- [🌐 Flask 서버 구축](docs/Flask_Server_Setup.md)
+- [🍓 라즈베리파이 설정](docs/RaspberryPi_Setup.md)
+- [🖥️ C# WinForms 가이드](docs/CSharp_WinForms_Guide.md)
+- [🗄️ MySQL 데이터베이스 설계](docs/MySQL_Database_Design.md)
+- [🌍 원격 네트워크 설정](docs/Remote_Network_Setup.md)
+
+## 👨‍💻 개발자
+
+**ArianSung**
+- GitHub: [@ArianSung](https://github.com/ArianSung)
+- Email: sys1041@naver.com
+
+## 📄 라이선스
+
+이 프로젝트는 MIT 라이선스 하에 배포됩니다. 자세한 내용은 [LICENSE](LICENSE) 파일을 참조하세요.
+
+---
+
+<div align="center">
+  <strong>🎓 졸업 프로젝트 - PCB 불량 검사 시스템</strong>
+  <br>
+  Made with ❤️ by ArianSung
+</div>
