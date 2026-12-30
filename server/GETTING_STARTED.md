@@ -97,7 +97,7 @@ DB_HOST=100.x.x.x          # Windows PC의 Tailscale IP로 변경
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_server
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 
 # Flask 서버
 SERVER_HOST=0.0.0.0
@@ -308,7 +308,7 @@ DB_HOST=100.x.x.x          # Windows PC의 Tailscale IP
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_server
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 
 SERVER_HOST=0.0.0.0
 SERVER_PORT=5000

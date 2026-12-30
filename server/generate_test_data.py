@@ -13,7 +13,7 @@ DB_CONFIG = {
     'host': '100.80.24.53',
     'port': 3306,
     'user': 'pcb_admin',
-    'password': '1234',
+    'password': 'YOUR_DB_PASSWORD',
     'database': 'pcb_inspection'
 }
 
