@@ -370,7 +370,7 @@ namespace pcb_monitoring_program.Views.UserManagement
             string username = grid.CurrentRow.Cells["username"].Value?.ToString();
 
             // 3. 초기화할 비밀번호 및 확인 메시지 설정
-            const string newPassword = "temp1234"; // 💡 초기화할 임시 비밀번호
+            const string newPassword = "YOUR_TEMP_PASSWORD"; // 💡 초기화할 임시 비밀번호
 
             var confirm = MessageBox.Show(
                 $"'{username}' 사용자의 비밀번호를 '{newPassword}'로 초기화하시겠습니까?",
