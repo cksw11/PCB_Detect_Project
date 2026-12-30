@@ -140,7 +140,7 @@ DB_HOST=100.x.x.x          # Windows PC의 Tailscale IP
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_server
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 
 SERVER_HOST=0.0.0.0
 SERVER_PORT=5000
@@ -470,7 +470,7 @@ DB_HOST=100.x.x.x          # 또는 localhost
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_viewer
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 ```
 
 **7개 화면 (+박스/OHT 기능):**
@@ -489,7 +489,7 @@ DB_PASSWORD=1234
 3. 빌드: `dotnet build`
 4. MySQL 연결 테스트 (C# 코드):
    ```csharp
-   var conn = new MySqlConnection("Server=localhost;Port=3306;Database=pcb_inspection;Uid=pcb_viewer;Pwd=1234;");
+   var conn = new MySqlConnection("Server=localhost;Port=3306;Database=pcb_inspection;Uid=pcb_viewer;Pwd=YOUR_DB_PASSWORD;");
    conn.Open();
    Console.WriteLine("MySQL 연결 성공!");
    ```
@@ -737,7 +737,7 @@ DB_PASSWORD=1234
    DB_PORT=3306
    DB_NAME=pcb_inspection
    DB_USER=pcb_server
-   DB_PASSWORD=1234
+   DB_PASSWORD=YOUR_DB_PASSWORD
    ```
 
 5. 방화벽 설정 확인 (Windows):
