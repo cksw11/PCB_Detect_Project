@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 DB_CONFIG = {
     'host': '100.80.24.53',
     'user': 'pcb_admin',
-    'password': '1234',
+    'password': 'YOUR_DB_PASSWORD',
     'database': 'pcb_inspection',
     'charset': 'utf8mb4'
 }
