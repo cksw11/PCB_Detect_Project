@@ -156,7 +156,7 @@ namespace pcb_monitoring_program.Views.Dashboard
             try
             {
                 string connectionString =
-                    "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=1234;CharSet=utf8mb4;";
+                    "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=YOUR_DB_PASSWORD;CharSet=utf8mb4;";
 
                 using (var db = new DatabaseManager.DatabaseManager(connectionString))
                 {
@@ -1173,7 +1173,7 @@ namespace pcb_monitoring_program.Views.Dashboard
             try
             {
                 string connectionString =
-                    "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=1234;CharSet=utf8mb4;";
+                    "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=YOUR_DB_PASSWORD;CharSet=utf8mb4;";
 
                 using (var db = new DatabaseManager.DatabaseManager(connectionString))
                 {
