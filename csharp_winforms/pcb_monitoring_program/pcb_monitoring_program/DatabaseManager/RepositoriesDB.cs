@@ -10,7 +10,7 @@ namespace pcb_monitoring_program.DatabaseManager
     public static class DB
     {
         private static readonly string _connStr =
-            "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=1234;Charset=utf8mb4;";
+            "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=YOUR_DB_PASSWORD;Charset=utf8mb4;";
 
         public static MySqlConnection GetConnection()
         {
