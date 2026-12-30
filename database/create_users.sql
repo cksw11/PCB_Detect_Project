@@ -19,31 +19,31 @@ USE pcb_inspection;
 -- 2-1. 관리자 계정 (프로젝트 리더)
 -- 모든 권한, 데이터베이스 구조 변경 가능
 DROP USER IF EXISTS 'pcb_admin'@'%';
-CREATE USER 'pcb_admin'@'%' IDENTIFIED BY '1234';
+CREATE USER 'pcb_admin'@'%' IDENTIFIED BY 'YOUR_DB_PASSWORD';
 GRANT ALL PRIVILEGES ON pcb_inspection.* TO 'pcb_admin'@'%';
 
 -- 2-2. Flask 서버용 계정
 -- 읽기, 쓰기, 업데이트 가능 (DELETE 제외 - 안전성)
 DROP USER IF EXISTS 'pcb_server'@'%';
-CREATE USER 'pcb_server'@'%' IDENTIFIED BY '1234';
+CREATE USER 'pcb_server'@'%' IDENTIFIED BY 'YOUR_DB_PASSWORD';
 GRANT SELECT, INSERT, UPDATE ON pcb_inspection.* TO 'pcb_server'@'%';
 
 -- 2-3. C# 앱 조회 전용 계정 (C# 모니터링 앱)
 -- 읽기만 가능
 DROP USER IF EXISTS 'pcb_viewer'@'%';
-CREATE USER 'pcb_viewer'@'%' IDENTIFIED BY '1234';
+CREATE USER 'pcb_viewer'@'%' IDENTIFIED BY 'YOUR_DB_PASSWORD';
 GRANT SELECT ON pcb_inspection.* TO 'pcb_viewer'@'%';
 
 -- 2-4. AI 모델 팀 계정 (데이터 입력 및 분석)
 -- 읽기, 쓰기, 업데이트 가능
 DROP USER IF EXISTS 'pcb_data'@'%';
-CREATE USER 'pcb_data'@'%' IDENTIFIED BY '1234';
+CREATE USER 'pcb_data'@'%' IDENTIFIED BY 'YOUR_DB_PASSWORD';
 GRANT SELECT, INSERT, UPDATE ON pcb_inspection.* TO 'pcb_data'@'%';
 
 -- 2-5. 라즈베리파이 팀 개발용 계정 (선택)
 -- 테스트 데이터 입력용
 DROP USER IF EXISTS 'pcb_test'@'%';
-CREATE USER 'pcb_test'@'%' IDENTIFIED BY '1234';
+CREATE USER 'pcb_test'@'%' IDENTIFIED BY 'YOUR_DB_PASSWORD';
 GRANT SELECT, INSERT ON pcb_inspection.* TO 'pcb_test'@'%';
 
 -- ========================================

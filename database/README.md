@@ -166,7 +166,7 @@ DB_HOST=100.x.x.x
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_server
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 ```
 
 ### Python 예시
@@ -177,7 +177,7 @@ conn = pymysql.connect(
     host="100.x.x.x",
     port=3306,
     user="pcb_server",
-    password="1234",
+    password="YOUR_DB_PASSWORD",
     database="pcb_inspection",
     charset="utf8mb4",
     cursorclass=pymysql.cursors.DictCursor,
@@ -192,7 +192,7 @@ with conn.cursor() as cursor:
 
 ### C# WinForms 연결 문자열
 ```csharp
-string cs = "Server=100.x.x.x;Port=3306;Database=pcb_inspection;Uid=pcb_viewer;Pwd=1234;";
+string cs = "Server=100.x.x.x;Port=3306;Database=pcb_inspection;Uid=pcb_viewer;Pwd=YOUR_DB_PASSWORD;";
 ```
 집계 API 없이도 `inspection_summary_daily` 를 직접 조회해 차트를 그릴 수 있습니다.
 
