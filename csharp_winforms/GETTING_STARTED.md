@@ -158,7 +158,7 @@ DB_HOST=100.x.x.x          # Windows PC의 Tailscale IP (또는 localhost)
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_viewer
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 ```
 
 ---
@@ -205,7 +205,7 @@ DB_PASSWORD=1234
 // 예시 코드
 using MySql.Data.MySqlClient;
 
-string connectionString = "Server=localhost;Port=3306;Database=pcb_inspection;Uid=pcb_viewer;Pwd=1234;";
+string connectionString = "Server=localhost;Port=3306;Database=pcb_inspection;Uid=pcb_viewer;Pwd=YOUR_DB_PASSWORD;";
 
 using (MySqlConnection conn = new MySqlConnection(connectionString))
 {
@@ -499,7 +499,7 @@ DB_HOST=100.x.x.x          # 또는 localhost
 DB_PORT=3306
 DB_NAME=pcb_inspection
 DB_USER=pcb_viewer
-DB_PASSWORD=1234
+DB_PASSWORD=YOUR_DB_PASSWORD
 ```
 
 **7개 화면:**
