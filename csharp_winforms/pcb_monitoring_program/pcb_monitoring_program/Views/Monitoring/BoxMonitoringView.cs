@@ -16,7 +16,7 @@ namespace pcb_monitoring_program.Views.Monitoring
     public partial class BoxMonitoringView : UserControl
     {
         private readonly string _connectionString =
-            "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=1234;CharSet=utf8mb4;";
+            "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=YOUR_DB_PASSWORD;CharSet=utf8mb4;";
 
         public BoxMonitoringView()
         {
