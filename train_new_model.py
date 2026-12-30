@@ -17,7 +17,7 @@ def main():
 
     # 1. Roboflow 데이터셋 다운로드
     print("\n[1/4] Roboflow 데이터셋 다운로드 중...")
-    rf = Roboflow(api_key="4EdUhVZ6LgtN2FvlVWNW")
+    rf = Roboflow(api_key="YOUR_API_KEY")
     project = rf.workspace("arian-qfo7y").project("pcb_defect_detect-nitz0")
     version = project.version(3)
     dataset = version.download("yolov11")
