@@ -37,7 +37,7 @@ if not pi.connected:
 def setup():
     for pin in [X_DIR, X_STEP, Z_DIR, Z_STEP]:
         pi.set_mode(pin, pigpio.OUTPUT)
-    pi.set_mode(LIMIT_PIN, pi.INPUT)
+    pi.set_mode(LIMIT_PIN, pigpio.INPUT)
     pi.set_pull_up_down(LIMIT_PIN, pigpio.PUD_DOWN)
     pi.write(X_STEP, 0); pi.write(Z_STEP, 0)
     pi.set_servo_pulsewidth(SERVO_PIN, ANGLE_OPEN)
