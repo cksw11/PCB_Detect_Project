@@ -106,7 +106,7 @@ namespace pcb_monitoring_program
             try
             {
                 // ✅ 새 DB (pcb_inspection)용 연결 문자열
-                string connectionString = "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=1234;CharSet=utf8mb4;";
+                string connectionString = "Server=100.80.24.53;Port=3306;Database=pcb_inspection;Uid=pcb_admin;Pwd=YOUR_DB_PASSWORD;CharSet=utf8mb4;";
 
                 // ✅ DatabaseManager 사용해서 로그인 검증
                 using (var db = new DatabaseManager.DatabaseManager(connectionString))
